@@ -1,9 +1,11 @@
+const MAX_DELAY_MS = 2_147_483_647;
+
 /**
  * Waits `ms`, or rejects as soon as `signal` aborts.
  *
- * Does not rely on n8n helpers: `sleepWithAbort` was removed from n8n-workflow during 2.x and its
- * replacement only exists in later versions. `AbortSignal.timeout` needs an integer delay, and its
- * timer neither keeps the process alive nor needs to be cleared.
+ * Does not rely on n8n helpers: `sleepWithAbort` was removed in n8n-workflow 2.34 and its
+ * replacement only exists in later versions. `AbortSignal.timeout` needs an integer delay. Its timer
+ * does not keep the process alive, and after a cancellation it is left to the garbage collector.
  */
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -12,7 +14,7 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 			cancelled();
 			return;
 		}
-		const timer = AbortSignal.timeout(Math.max(0, Math.ceil(ms)));
+		const timer = AbortSignal.timeout(Math.min(MAX_DELAY_MS, Math.max(0, Math.ceil(ms))));
 		const onTimeout = () => {
 			signal?.removeEventListener('abort', onCancel);
 			resolve();

@@ -323,7 +323,7 @@ async function run() {
 	ok('the former "all" is sent as text', (await bodyOf({ resource: 'document', operation: 'parse', document: 'x', documentOptions: { extractMode: 'all' } })).extract_mode === 'text');
 	ok('file types saved as language by earlier versions are ignored', !('language' in (await audioBody({ language: 'pdf' }))) && !('language' in (await audioBody({ language: 'docx' }))));
 
-	console.log('\n[n8n versions] the bundle only uses helpers that every supported n8n exports');
+	console.log('\n[n8n versions] the bundle only uses n8n exports from a fixed list');
 	const fs = require('fs');
 	const stable = new Set(['NodeConnectionTypes', 'NodeOperationError']);
 	const used = ['ZihinAgent/ZihinAgent', 'Zihin/Zihin'].flatMap((f) =>
