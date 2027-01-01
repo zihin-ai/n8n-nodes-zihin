@@ -323,6 +323,24 @@ async function run() {
 	ok('the former "all" is sent as text', (await bodyOf({ resource: 'document', operation: 'parse', document: 'x', documentOptions: { extractMode: 'all' } })).extract_mode === 'text');
 	ok('file types saved as language by earlier versions are ignored', !('language' in (await audioBody({ language: 'pdf' }))) && !('language' in (await audioBody({ language: 'docx' }))));
 
+	console.log('\n[n8n versions] the bundle only uses n8n exports from a fixed list');
+	const fs = require('fs');
+	const stable = new Set(['NodeConnectionTypes', 'NodeOperationError']);
+	const used = ['ZihinAgent/ZihinAgent', 'Zihin/Zihin'].flatMap((f) =>
+		[...fs.readFileSync(path.join(pkgDir, `dist/nodes/${f}.node.js`), 'utf8').matchAll(/import_n8n_workflow\d*\.(\w+)/g)].map((m) => m[1]));
+	ok('no version-specific helper in the bundle', used.length > 0 && used.every((n) => stable.has(n)));
+
+	console.log('\n[agent list] waits and retries after a temporary failure');
+	let calls = 0;
+	globalThis.fetch = async () =>
+		++calls === 1
+			? new Response('{}', { status: 503 })
+			: new Response(JSON.stringify({ success: true, data: [{ id: 'ag-1', name: 'one' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+	const keepAlive = setTimeout(() => {}, 20000);
+	const listed = await node.methods.loadOptions.listAgents.call(ctx({ options: {} }));
+	clearTimeout(keepAlive);
+	ok('second attempt returns the agents', calls === 2 && listed[0]?.value === 'ag-1');
+
 	console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 	process.exit(fail === 0 ? 0 : 1);
 }

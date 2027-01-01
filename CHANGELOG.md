@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+- Zihin Agent: works again on n8n versions that ship n8n-workflow 2.34 or later, including n8n 3. Those versions no longer export the helper the node used to wait, so every call and the agent list failed with "A runtime is required". The node no longer depends on version-specific n8n helpers. Workflows need no change.
+
 ## 1.0.4
 
 - Zihin (media): **Document → Parse** can be configured again; its operation, input and options were missing from the editor.
