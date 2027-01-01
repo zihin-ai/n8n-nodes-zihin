@@ -298,6 +298,28 @@ async function run() {
 	const m502 = await media.execute.call({ ...mctx({ resource: 'audio', operation: 'transcribe', audio: 'https://x/a.mp3', options: {} }), continueOnFail: () => true });
 	ok('5xx HTML response reports the status without exposing the body', /502/.test(m502[0][0].json.error) && !/html/.test(m502[0][0].json.error));
 
+	console.log('\n[#3] media node fields match the operations');
+	reply = { statusCode: 200, body: { success: true, data: {} } };
+	const shown = (resource) =>
+		media.description.properties.filter((p) => p.displayOptions?.show?.resource?.includes(resource));
+	const optionNames = (resource, name) =>
+		shown(resource).find((p) => p.name === name)?.options.map((o) => o.name).sort().join();
+	ok('every resource declares an operation', ['image', 'audio', 'document'].every((r) => shown(r).some((p) => p.name === 'operation')));
+	ok('document input is declared and required', shown('document').find((p) => p.name === 'document')?.required === true);
+	ok('document options are document-only', optionNames('document', 'documentOptions') === 'extractMode,fileType,maxPages,sheetName');
+	ok('audio options are audio-only', optionNames('audio', 'audioOptions') === 'includeTimestamps,language,promptHint');
+	const bodyOf = async (params) => {
+		await media.execute.call(mctx({ options: {}, ...params }));
+		return reqs.at(-1).body;
+	};
+	const docBody = await bodyOf({ resource: 'document', operation: 'parse', document: 'https://x/a.xlsx', documentOptions: { fileType: 'xlsx', extractMode: 'tables', sheetName: 'S1', maxPages: 3 } });
+	ok('document options reach the server', JSON.stringify(docBody) === JSON.stringify({ document: 'https://x/a.xlsx', file_type: 'xlsx', extract_mode: 'tables', sheet_name: 'S1', max_pages: 3 }));
+	const audioBody = (audioOptions) => bodyOf({ resource: 'audio', operation: 'transcribe', audio: 'https://x/a.mp3', audioOptions });
+	const full = await audioBody({ language: 'en', includeTimestamps: true, promptHint: 'Zihin' });
+	ok('audio options reach the server', full.language === 'en' && full.include_timestamps === true && full.prompt_hint === 'Zihin');
+	ok('default language is omitted', !('language' in (await audioBody({ language: 'auto' }))));
+	ok('file types saved as language by earlier versions are ignored', !('language' in (await audioBody({ language: 'pdf' }))) && !('language' in (await audioBody({ language: 'docx' }))));
+
 	console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 	process.exit(fail === 0 ? 0 : 1);
 }

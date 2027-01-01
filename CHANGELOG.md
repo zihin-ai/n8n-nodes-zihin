@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4
+
+- Zihin (media): **Document → Parse** can be configured again; its operation, input and options were missing from the editor.
+- Zihin (media): **Audio → Transcribe** offers languages, timestamps and prompt hint instead of document options. File types saved in Language by earlier versions are ignored.
+- The former "Auto Detect" language is now labelled "Default (Portuguese)", which is what the server always applied.
+- README: the media node is legacy and hidden from the node picker on purpose.
+
 ## 1.0.3
 
 - Limit the package to runtime nodes, credentials, required icons and package documentation.
