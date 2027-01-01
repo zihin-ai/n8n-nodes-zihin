@@ -318,6 +318,9 @@ async function run() {
 	const full = await audioBody({ language: 'en', includeTimestamps: true, promptHint: 'Zihin' });
 	ok('audio options reach the server', full.language === 'en' && full.include_timestamps === true && full.prompt_hint === 'Zihin');
 	ok('default language is omitted', !('language' in (await audioBody({ language: 'auto' }))));
+	ok('regional and uppercase codes become the two-letter code', (await audioBody({ language: 'pt-BR' })).language === 'pt' && (await audioBody({ language: 'EN' })).language === 'en');
+	ok('only extract modes the server accepts are offered', shown('document').find((p) => p.name === 'documentOptions').options.find((o) => o.name === 'extractMode').options.map((o) => o.value).join() === 'text,tables');
+	ok('the former "all" is sent as text', (await bodyOf({ resource: 'document', operation: 'parse', document: 'x', documentOptions: { extractMode: 'all' } })).extract_mode === 'text');
 	ok('file types saved as language by earlier versions are ignored', !('language' in (await audioBody({ language: 'pdf' }))) && !('language' in (await audioBody({ language: 'docx' }))));
 
 	console.log(`\n==== ${pass} passed, ${fail} failed ====`);

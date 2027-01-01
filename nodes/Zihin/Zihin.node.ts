@@ -17,8 +17,8 @@ export const MEDIA_TIMEOUT_DEFAULTS_MS = {
 export const MEDIA_TIMEOUT_MAX_MS = 900000;
 
 // Up to 1.0.3 this field offered file types (csv, xlsx, pdf, docx). Workflows saved with one of them
-// must not send it as a language.
-const LANGUAGE_CODE = /^[a-z]{2}$/;
+// must not send it as a language. The server takes the two-letter code, so pt-BR is sent as pt.
+const LANGUAGE_CODE = /^([a-z]{2})(?:[-_][a-z]{2})?$/i;
 
 interface ZihinApiResponse {
 	success: boolean;
@@ -310,9 +310,8 @@ export class Zihin implements INodeType {
 						name: 'extractMode',
 						type: 'options',
 						options: [
-							{ name: 'Text Only', value: 'text' },
-							{ name: 'Tables Only', value: 'tables' },
-							{ name: 'All (Text + Tables)', value: 'all' },
+							{ name: 'Full Content', value: 'text' },
+							{ name: 'Tables Only (Excel, CSV)', value: 'tables' },
 						],
 						default: 'text',
 						description: 'What to extract from the document',
@@ -340,7 +339,7 @@ export class Zihin implements INodeType {
 							maxValue: 100,
 						},
 						default: 0,
-						description: 'For PDFs: maximum pages to parse (0 = no limit)',
+						description: 'For PDFs: maximum pages to parse (0 = server default, 50 pages)',
 					},
 					{
 						displayName: 'Sheet Name',
@@ -466,9 +465,11 @@ export class Zihin implements INodeType {
 						promptHint?: string;
 					};
 
+					const language = LANGUAGE_CODE.exec(audioOptions.language ?? '')?.[1].toLowerCase();
+
 					body = {
 						audio,
-						...(LANGUAGE_CODE.test(audioOptions.language ?? '') && { language: audioOptions.language }),
+						...(language && { language }),
 						...(audioOptions.includeTimestamps && { include_timestamps: audioOptions.includeTimestamps }),
 						...(audioOptions.promptHint && { prompt_hint: audioOptions.promptHint }),
 					};
@@ -491,7 +492,8 @@ export class Zihin implements INodeType {
 					body = {
 						document,
 						...(documentOptions.fileType && documentOptions.fileType !== 'auto' && { file_type: documentOptions.fileType }),
-						...(documentOptions.extractMode && { extract_mode: documentOptions.extractMode }),
+						// 'all' was offered by earlier versions and is refused by the server; 'text' already includes tables.
+						...(documentOptions.extractMode && { extract_mode: documentOptions.extractMode === 'all' ? 'text' : documentOptions.extractMode }),
 						...(documentOptions.sheetName && { sheet_name: documentOptions.sheetName }),
 						...(documentOptions.maxPages && documentOptions.maxPages > 0 && { max_pages: documentOptions.maxPages }),
 					};

@@ -4,6 +4,7 @@
 
 - Zihin (media): **Document → Parse** can be configured again; its operation, input and options were missing from the editor.
 - Zihin (media): **Audio → Transcribe** offers languages, timestamps and prompt hint instead of document options. File types saved in Language by earlier versions are ignored.
+- Zihin (media): the extract mode "All" was refused by the server and is no longer offered; saved values are sent as `text`, which already includes tables.
 - The former "Auto Detect" language is now labelled "Default (Portuguese)", which is what the server always applied.
 - README: the media node is legacy and hidden from the node picker on purpose.
 

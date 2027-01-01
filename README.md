@@ -136,9 +136,9 @@ the whole request, and cancelling the workflow execution cancels the media reque
 |-------|----------|-------------|
 | Document | Yes | URL or base64 data URI |
 | File Type | No | auto, pdf, xlsx, csv, docx |
-| Extract Mode | No | text, tables, all |
+| Extract Mode | No | text (full content), tables (Excel and CSV) |
 | Sheet Name | No | Excel sheet name |
-| Max Pages | No | PDF page limit (0 = no limit) |
+| Max Pages | No | PDF page limit (0 = server default, 50 pages) |
 
 ### URL Tips
 
