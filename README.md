@@ -10,7 +10,7 @@ n8n community nodes for **[Zihin.ai](https://www.zihin.ai)** — invoke governed
 | Node | Type | Description |
 |------|------|-------------|
 | **Zihin Agent** ⭐ | App Node | **Recommended.** Invoke a hosted Zihin agent (runs the full agent loop: tools, memory, governance) |
-| **Zihin** | App Node | Media Processing: Image, Audio, Document |
+| **Zihin** | Legacy, hidden | Media processing: image, audio, document. Kept for existing workflows; not listed in the node picker |
 
 > **Zihin Agent** is the recommended way to reach Zihin: every external request runs through an agent
 > under your tenant's RBAC, quota, HITL and audit.
@@ -92,6 +92,9 @@ are never retried; they are not credential problems.
 
 Process media files with Vision AI, Speech-to-Text, and Document parsing.
 
+This node is legacy and hidden on purpose: it does not appear in the node picker. Workflows that already
+use it keep working and can be edited. For new automations use **Zihin Agent**.
+
 ### Resources & Operations
 
 | Resource | Operation | Description |
@@ -115,7 +118,7 @@ Process media files with Vision AI, Speech-to-Text, and Document parsing.
 | Field | Required | Description |
 |-------|----------|-------------|
 | Audio | Yes | URL or base64 data URI |
-| Language | No | ISO code (pt, en, es...) |
+| Language | No | Spoken language. When omitted, Portuguese is assumed; there is no automatic detection |
 | Include Timestamps | No | Add segment timestamps |
 | Prompt Hint | No | Context for better accuracy |
 
@@ -133,9 +136,9 @@ the whole request, and cancelling the workflow execution cancels the media reque
 |-------|----------|-------------|
 | Document | Yes | URL or base64 data URI |
 | File Type | No | auto, pdf, xlsx, csv, docx |
-| Extract Mode | No | text, tables, all |
+| Extract Mode | No | text (full content), tables (Excel and CSV) |
 | Sheet Name | No | Excel sheet name |
-| Max Pages | No | PDF page limit |
+| Max Pages | No | PDF page limit (0 = server default, 50 pages) |
 
 ### URL Tips
 

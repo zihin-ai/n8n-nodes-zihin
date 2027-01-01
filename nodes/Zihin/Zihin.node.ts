@@ -16,6 +16,10 @@ export const MEDIA_TIMEOUT_DEFAULTS_MS = {
 } as const;
 export const MEDIA_TIMEOUT_MAX_MS = 900000;
 
+// Up to 1.0.3 this field offered file types (csv, xlsx, pdf, docx). Workflows saved with one of them
+// must not send it as a language. The server takes the two-letter code, so pt-BR is sent as pt.
+const LANGUAGE_CODE = /^([a-z]{2})(?:[-_][a-z]{2})?$/i;
+
 interface ZihinApiResponse {
 	success: boolean;
 	data?: Record<string, unknown>;
@@ -219,8 +223,102 @@ export class Zihin implements INodeType {
 				},
 				options: [
 					{
+						displayName: 'Include Timestamps',
+						name: 'includeTimestamps',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to add segment timestamps to the transcription',
+					},
+					{
 						displayName: 'Language',
 						name: 'language',
+						type: 'options',
+						options: [
+							{ name: 'Default (Portuguese)', value: 'auto' },
+							{ name: 'English', value: 'en' },
+							{ name: 'French', value: 'fr' },
+							{ name: 'German', value: 'de' },
+							{ name: 'Italian', value: 'it' },
+							{ name: 'Portuguese', value: 'pt' },
+							{ name: 'Spanish', value: 'es' },
+						],
+						default: 'auto',
+						description: 'Language spoken in the audio. Use an expression to send any other ISO 639-1 code.',
+					},
+					{
+						displayName: 'Prompt Hint',
+						name: 'promptHint',
+						type: 'string',
+						default: '',
+						placeholder: 'Product names, technical terms',
+						description: 'Context that helps the transcription recognize specific terms',
+					},
+				],
+			},
+
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['document'],
+					},
+				},
+				options: [
+					{
+						name: 'Parse',
+						value: 'parse',
+						description: 'Extract content from a document',
+						action: 'Parse document',
+					},
+				],
+				default: 'parse',
+			},
+
+			{
+				displayName: 'Document',
+				name: 'document',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['document'],
+						operation: ['parse'],
+					},
+				},
+				default: '',
+				placeholder: 'https://example.com/file.pdf or data:application/pdf;base64,...',
+				description: 'URL or base64 data URI of the document (PDF, XLSX, CSV or DOCX)',
+			},
+			{
+				displayName: 'Additional Options',
+				name: 'documentOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['document'],
+						operation: ['parse'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Extract Mode',
+						name: 'extractMode',
+						type: 'options',
+						options: [
+							{ name: 'Full Content', value: 'text' },
+							{ name: 'Tables Only (Excel, CSV)', value: 'tables' },
+						],
+						default: 'text',
+						description: 'What to extract from the document',
+					},
+					{
+						displayName: 'File Type',
+						name: 'fileType',
 						type: 'options',
 						options: [
 							{ name: 'Auto Detect', value: 'auto' },
@@ -233,16 +331,15 @@ export class Zihin implements INodeType {
 						description: 'Type of document',
 					},
 					{
-						displayName: 'Extract Mode',
-						name: 'extractMode',
-						type: 'options',
-						options: [
-							{ name: 'Text Only', value: 'text' },
-							{ name: 'Tables Only', value: 'tables' },
-							{ name: 'All (Text + Tables)', value: 'all' },
-						],
-						default: 'text',
-						description: 'What to extract from the document',
+						displayName: 'Max Pages',
+						name: 'maxPages',
+						type: 'number',
+						typeOptions: {
+							minValue: 0,
+							maxValue: 100,
+						},
+						default: 0,
+						description: 'For PDFs: maximum pages to parse (0 = server default, 50 pages)',
 					},
 					{
 						displayName: 'Sheet Name',
@@ -251,17 +348,6 @@ export class Zihin implements INodeType {
 						default: '',
 						placeholder: 'Sheet1',
 						description: 'For Excel files: specific sheet to parse (default: first sheet)',
-					},
-					{
-						displayName: 'Max Pages',
-						name: 'maxPages',
-						type: 'number',
-						typeOptions: {
-							minValue: 1,
-							maxValue: 100,
-						},
-						default: 0,
-						description: 'For PDFs: maximum pages to parse (0 = no limit)',
 					},
 				],
 			},
@@ -379,9 +465,11 @@ export class Zihin implements INodeType {
 						promptHint?: string;
 					};
 
+					const language = LANGUAGE_CODE.exec(audioOptions.language ?? '')?.[1].toLowerCase();
+
 					body = {
 						audio,
-						...(audioOptions.language && audioOptions.language !== 'auto' && { language: audioOptions.language }),
+						...(language && { language }),
 						...(audioOptions.includeTimestamps && { include_timestamps: audioOptions.includeTimestamps }),
 						...(audioOptions.promptHint && { prompt_hint: audioOptions.promptHint }),
 					};
@@ -404,7 +492,8 @@ export class Zihin implements INodeType {
 					body = {
 						document,
 						...(documentOptions.fileType && documentOptions.fileType !== 'auto' && { file_type: documentOptions.fileType }),
-						...(documentOptions.extractMode && { extract_mode: documentOptions.extractMode }),
+						// 'all' was offered by earlier versions and is refused by the server; 'text' already includes tables.
+						...(documentOptions.extractMode && { extract_mode: documentOptions.extractMode === 'all' ? 'text' : documentOptions.extractMode }),
 						...(documentOptions.sheetName && { sheet_name: documentOptions.sheetName }),
 						...(documentOptions.maxPages && documentOptions.maxPages > 0 && { max_pages: documentOptions.maxPages }),
 					};
