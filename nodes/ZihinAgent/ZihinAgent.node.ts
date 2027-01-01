@@ -7,11 +7,12 @@ import {
 	INodeTypeDescription,
 	NodeConnectionTypes,
 	NodeOperationError,
-	sleepWithAbort,
 } from 'n8n-workflow';
 
 import { createClient, sanitizeApiError, ZihinAgentError } from '@zihin/agent-client/core';
 import type { ContextValue, ZihinRuntime } from '@zihin/agent-client/core';
+
+import { sleep } from '../../utils/sleep';
 
 function parseFlatObject(value: unknown): Record<string, ContextValue> | undefined | null {
 	if (value === undefined || value === null || value === '') return undefined;
@@ -37,7 +38,7 @@ function parseFieldList(value: unknown): string[] | undefined {
 
 function zihinRuntime(logger?: { warn(message: string): void }): ZihinRuntime {
 	return {
-		sleep: sleepWithAbort,
+		sleep,
 		warn: (code, message) => logger?.warn(`[${code}] ${message}`),
 	};
 }
